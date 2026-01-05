@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model common_futures_coins {
+  id          Int      @id @default(autoincrement())
+  symbol      String   @unique
+  bybitSymbol String
+  gateSymbol  String
+  isActive    Boolean  @default(true)
+  lastSyncAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+
+  @@index([isActive])
+  @@index([symbol])
+}
+
+model trade_history {
+  id                 Int      @id @default(autoincrement())
+  symbol             String
+  bybitSymbol        String
+  signalId           Int
+  tradeType          String
+  entryPrice         Float
+  entryTime          DateTime
+  bankUsed           Float
+  positionSize       Float
+  entryFee           Float
+  exitPrice          Float
+  exitTime           DateTime
+  exitReason         String
+  exitFee            Float
+  isWin              Boolean
+  grossPnL           Float
+  netPnL             Float
+  bankAfter          Float
+  createdAt          DateTime @default(now())
+  exchangePnL        Float?
+  fibStep            Int      @default(0)
+  gateHedgeTriggered Boolean  @default(false)
+  gatePnL            Float?
+  totalPnL           Float?
+
+  @@index([isWin])
+  @@index([signalId])
+  @@index([symbol])
+}
+
+model trading_config {
+  id             Int      @id @default(autoincrement())
+  realBalance    Float    @default(50.0)
+  initialBalance Float    @default(50.0)
+  leverage       Int      @default(50)
+  updatedAt      DateTime
+  createdAt      DateTime @default(now())
+}
+
+model trading_signals {
+  id                Int      @id @default(autoincrement())
+  symbol            String
+  bybitSymbol       String
+  signalType        String
+  price             Float
+  rsi               Float
+  maDeviation       Float
+  triggerCount      Int      @default(1)
+  firstTriggered    DateTime @default(now())
+  lastTriggered     DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime
+  currentBank       Float    @default(10.0)
+  lossTrades        Int      @default(0)
+  totalPnL          Float    @default(0.0)
+  totalTrades       Int      @default(0)
+  winTrades         Int      @default(0)
+  isExcluded        Boolean  @default(false)
+  consecutiveLosses Int      @default(0)
+  fibStep           Int      @default(0)
+
+  @@unique([symbol, signalType])
+  @@index([lastTriggered])
+  @@index([signalType])
+  @@index([symbol])
+}
+
+model virtual_positions {
+  id               Int      @id @default(autoincrement())
+  symbol           String
+  bybitSymbol      String
+  signalId         Int
+  positionType     String
+  entryPrice       Float
+  positionSize     Float
+  bankUsed         Float
+  entryFee         Float
+  stopLossPrice    Float
+  trailingActive   Boolean  @default(false)
+  trailingSL       Float?
+  peakPrice        Float?
+  isOpen           Boolean  @default(true)
+  openedAt         DateTime @default(now())
+  updatedAt        DateTime
+  gateHedgeActive  Boolean  @default(false)
+  gateHedgeOrderId String?
+  gatePositionOpen Boolean  @default(false)
+  gatePeakPrice    Float?
+  gateTrailingSL   Float?
+
+  @@index([isOpen])
+  @@index([symbol])
+}
+
+model TradingSettings {
+  id               Int      @id @default(autoincrement())
+  mode             String   @default("demo") // "demo" или "live"
+  demoBalance      Float    @default(1000.0) // Виртуальный баланс для демо режима
+  autoStart        Boolean  @default(true) // Автозапуск сканера при старте приложения
+  tradingDirection String   @default("BOTH") // "LONG_ONLY", "SHORT_ONLY", "BOTH"
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model TradedCoin {
+  id              Int      @id @default(autoincrement())
+  symbol          String   @unique
+
+  // Индикаторы
+  lastRSI         Float?
+  lastMA          Float?
+
+  // Fibonacci и балансы
+  fibStep         Int      @default(0)
+  virtualBalance  Float    @default(20.0)
+
+  // Счётчики
+  longCount          Int      @default(0)
+  shortCount         Int      @default(0)
+  lossCount          Int      @default(0)
+  winCount           Int      @default(0)
+  totalTrades        Int      @default(0)
+  consecutiveLosses  Int      @default(0)  // Лоссы подряд для динамического порога
+
+  // Активная позиция
+  isActive        Boolean  @default(false)
+  positionType    String?  // "LONG" или "SHORT"
+  entryPrice      Float?
+  stopLoss        Float?
+  trailingSL      Float?
+  trailingActive  Boolean  @default(false)
+
+  // Reversal логика после SL
+  waitingForReversal Boolean   @default(false)
+  reversalSide       String?   // "LONG" или "SHORT"
+  reversalSlPrice    Float?    // Цена SL для отслеживания отскока
+  reversalStartTime  DateTime? // Время начала ожидания reversal
+
+  // Черный список
+  isBlacklisted   Boolean  @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([symbol])
+  @@index([isActive])
+  @@index([isBlacklisted])
+}
